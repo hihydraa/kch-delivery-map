@@ -1,0 +1,38 @@
+{
+  "_note": "ค่าทั้งหมดตรงกับแท็บ สมมติฐาน ใน Google Sheet แก้ที่นี่แล้ว deploy ใหม่ หรือเปิด sheetSync ให้ดึงจากชีตอัตโนมัติ",
+  "store": { "name": "เค.ซี.โฮมมาร์ท ยางตลาด", "lat": 16.3801522, "lon": 103.3484128 },
+  "sheetSync": {
+    "enabled": true,
+    "spreadsheetId": "1ijsLoyZluhgOC97zcxJUFKH-T78pxP7ByhxyTe9jlZU",
+    "sheet": "สมมติฐาน",
+    "range": "B4:B25"
+  },
+  "inputs": {
+    "dieselPrice": 39.34,
+    "kmPerLitre": 5.7,
+    "capacityTon": 7,
+    "truckPrice": 2500000,
+    "salvage": 800000,
+    "deprYears": 10,
+    "truckAge": 7,
+    "tripFee": 0,
+    "maintenancePerMonth": 5000,
+    "salary1": 12000,
+    "salary2": 11000,
+    "tripsPerMonth": 85,
+    "profitPerTrip": 100,
+    "daysPerMonth": 26,
+    "hoursPerDay": 8,
+    "loadHours": 1,
+    "speedKmh": 40,
+    "wearPerKm": 1,
+    "roadFactor": 1.3,
+    "avgBill": 5000,
+    "gp": 0.25,
+    "freeKm": 30
+  },
+  "routing": {
+    "osrm": "https://router.project-osrm.org/route/v1/driving/",
+    "nominatim": "https://nominatim.openstreetmap.org/search"
+  }
+}

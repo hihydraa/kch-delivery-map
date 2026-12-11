@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รัศมีส่งฟรี เค.ซี.โฮมมาร์ท ยางตลาด</title>
+<meta name="description" content="เช็กว่าลูกค้าอยู่ในรัศมีส่งฟรีของร้านวัสดุก่อสร้าง เค.ซี.โฮมมาร์ท ยางตลาด หรือไม่ พร้อมค่าส่งส่วนเกินและต้นทุนต่อเที่ยว">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>ส่งฟรีได้ถึงไหน</h1>
+    <p id="sub">ร้าน เค.ซี.โฮมมาร์ท อ.ยางตลาด จ.กาฬสินธุ์ · รถ 6 ล้อ 7 ตัน</p>
+  </div>
+  <span id="sync" class="sync">กำลังโหลดค่าตั้งต้น…</span>
+</header>
+
+<div class="app">
+  <aside class="side">
+    <section class="card">
+      <label for="q" class="lbl">ค้นหาตำแหน่งลูกค้า</label>
+      <div class="searchrow">
+        <input id="q" type="search" autocomplete="off" placeholder="ชื่อหมู่บ้าน ตำบล ที่อยู่ พิกัด หรือวางลิงก์ Google Maps">
+        <button id="go" type="button">ค้นหา</button>
+      </div>
+      <ul id="sugg" class="sugg" role="listbox" hidden></ul>
+      <p class="hint">หรือคลิกบนแผนที่ตรงบ้านลูกค้า · พิกัดเช่น 16.4521, 103.2987</p>
+    </section>
+
+    <section class="card result" id="result" hidden>
+      <div class="verdict" id="verdict"></div>
+      <dl class="kv" id="rkv"></dl>
+      <div class="bill">
+        <label for="bill">ยอดบิลของลูกค้ารายนี้ (บาท)</label>
+        <input id="bill" type="number" inputmode="numeric" min="0" step="100" placeholder="เช่น 3500">
+        <p id="billv" class="billv"></p>
+      </div>
+      <button id="clear" type="button" class="ghost">ล้างตำแหน่ง</button>
+    </section>
+
+    <section class="card">
+      <label for="xx" class="lbl">ส่งฟรี กี่ กม. แรก (ระยะถนน)</label>
+      <div class="xxrow"><b id="xxv">30</b><span>กม.</span></div>
+      <input id="xx" type="range" min="3" max="60" step="1" value="30">
+      <dl class="kv" id="kv"></dl>
+    </section>
+
+    <p class="foot">ระยะถนนจาก OSRM (OpenStreetMap) ถ้าคำนวณเส้นทางไม่ได้ใช้ระยะเส้นตรง × ตัวคูณถนน · ค้นที่อยู่ด้วย Nominatim · พิกัดหมู่บ้านจากฐานข้อมูลเปิด ข้อมูลปี 2563 · แผนที่ © ผู้ร่วมพัฒนา OpenStreetMap</p>
+  </aside>
+
+  <main class="mapwrap">
+    <div id="map" aria-label="แผนที่รัศมีส่งฟรี"></div>
+    <div class="legend">
+      <span><i class="d in"></i>หมู่บ้านในระยะส่งฟรี</span>
+      <span><i class="d out"></i>เกินระยะ</span>
+      <span><i class="ring"></i>รัศมีส่งฟรี (ประมาณจากระยะถนน)</span>
+    </div>
+  </main>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
