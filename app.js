@@ -218,22 +218,53 @@ function localMatches(q) {
 function onType() {
   const q = $('#q').value.trim();
   suggSel = -1;
-  if (q.length < 2 || parseCoords(q)) { suggItems = []; renderSugg(); return; }
+  if (q.length < 2 || parseCoords(q) || /https?:\/\//.test(q)) { suggItems = []; renderSugg(); return; }
   suggItems = localMatches(q);
-  suggItems.push({title: `ค้นหา "${q}" จาก OpenStreetMap`, sub: 'ที่อยู่ ร้าน วัด โรงเรียน ถนน', osm: q});
+  suggItems.push({title: `ค้นหา "${q}" จากแผนที่ออนไลน์`, sub: 'ที่อยู่ วัด โรงเรียน ถนน (ชื่อร้าน/บริษัทอาจไม่มี ใช้ลิงก์ Google Maps แม่นกว่า)', osm: q});
   renderSugg();
 }
+const cleanQ = q => q.replace(/ห้างหุ้นส่วนจำกัด|หจก\.?|บริษัท|บจก\.?|จำกัด|\(มหาชน\)|มหาชน|ร้าน/g, ' ').replace(/\s+/g, ' ').trim();
+async function nominatim(q) {
+  const st = CFG.store, d = 0.6;
+  const url = `${CFG.routing.nominatim}?format=jsonv2&limit=6&countrycodes=th&accept-language=th&viewbox=${st.lon - d},${st.lat + d},${st.lon + d},${st.lat - d}&q=${encodeURIComponent(q)}`;
+  const j = await (await fetch(url, {headers: {'Accept': 'application/json'}})).json();
+  return j.map(x => ({title: x.name || x.display_name.split(',')[0], sub: x.display_name, lat: +x.lat, lon: +x.lon}));
+}
+async function photon(q) {
+  const st = CFG.store;
+  const url = `${CFG.routing.photon || 'https://photon.komoot.io/api/'}?limit=6&lat=${st.lat}&lon=${st.lon}&q=${encodeURIComponent(q)}`;
+  const j = await (await fetch(url)).json();
+  return (j.features || []).filter(f => (f.properties.countrycode || 'TH').toUpperCase() === 'TH').map(f => {
+    const p = f.properties, c = f.geometry.coordinates;
+    return {title: p.name || p.street || q, sub: [p.street, p.district, p.city, p.county, p.state].filter(Boolean).join(', '), lat: c[1], lon: c[0]};
+  });
+}
 async function osmSearch(q) {
-  const st = CFG.store, dLat = 0.6, dLon = 0.6;
-  const url = `${CFG.routing.nominatim}?format=jsonv2&limit=6&countrycodes=th&accept-language=th&viewbox=${st.lon - dLon},${st.lat + dLat},${st.lon + dLon},${st.lat - dLat}&q=${encodeURIComponent(q)}`;
   suggItems = [{title: 'กำลังค้นหา…', sub: '', noop: true}]; renderSugg();
+  const tries = [q]; const c = cleanQ(q); if (c && c !== q) tries.push(c);
+  let found = [];
+  for (const t of tries) {
+    for (const fn of [nominatim, photon]) {
+      try { found = found.concat(await fn(t)); } catch (e) { /* try next source */ }
+    }
+    if (found.length) break;
+  }
+  const seen = new Set();
+  suggItems = found.filter(x => { const k = x.lat.toFixed(4) + ',' + x.lon.toFixed(4); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map(x => ({...x, sub: `${x.sub ? x.sub + ' · ' : ''}~${km1(hav(CFG.store.lat, CFG.store.lon, x.lat, x.lon) * I.roadFactor)} กม.`}))
+    .sort((a, b) => hav(CFG.store.lat, CFG.store.lon, a.lat, a.lon) - hav(CFG.store.lat, CFG.store.lon, b.lat, b.lon)).slice(0, 8);
+  if (!suggItems.length) suggItems = [{title: 'ไม่พบตำแหน่งนี้ในข้อมูลแผนที่เปิด', sub: 'วิธีที่แม่นที่สุด: ขอลิงก์ Google Maps จากลูกค้า (แชร์ตำแหน่งทาง LINE) แล้ววางในช่องนี้', noop: true}];
+  renderSugg();
+}
+async function resolveLink(link) {
+  suggItems = [{title: 'กำลังอ่านลิงก์ Google Maps…', sub: '', noop: true}]; renderSugg();
   try {
-    const r = await fetch(url, {headers: {'Accept': 'application/json'}});
+    const r = await fetch('/api/resolve?url=' + encodeURIComponent(link));
     const j = await r.json();
-    suggItems = j.map(x => ({title: x.name || x.display_name.split(',')[0], sub: x.display_name, lat: +x.lat, lon: +x.lon}));
-    if (!suggItems.length) suggItems = [{title: 'ไม่พบตำแหน่งนี้', sub: 'ลองพิมพ์ชื่อหมู่บ้าน ตำบล หรือวางพิกัดจาก Google Maps', noop: true}];
+    if (r.ok && Number.isFinite(j.lat)) { suggItems = []; renderSugg(); setCustomer(j.lat, j.lon, j.name ? j.name + ' (จากลิงก์ Google Maps)' : 'ตำแหน่งจากลิงก์ Google Maps'); return; }
+    suggItems = [{title: 'ลิงก์นี้ไม่มีพิกัด', sub: j.name ? `เป็นลิงก์ชื่อสถานที่ "${j.name}" ลองให้ลูกค้าแชร์ตำแหน่งแบบหมุด หรือกดค้างที่หมุดเพื่อคัดลอกพิกัด` : 'เปิดลิงก์ กดค้างที่หมุดเพื่อคัดลอกพิกัด แล้ววางที่นี่', noop: true}];
   } catch (e) {
-    suggItems = [{title: 'ค้นหาที่อยู่ไม่สำเร็จ', sub: 'ลองใหม่อีกครั้ง หรือวางพิกัดแทน', noop: true}];
+    suggItems = [{title: 'อ่านลิงก์ไม่สำเร็จ', sub: 'เปิดลิงก์ กดค้างที่หมุดเพื่อคัดลอกพิกัด แล้ววางที่นี่', noop: true}];
   }
   renderSugg();
 }
@@ -244,14 +275,13 @@ function choose(s) {
   setCustomer(s.lat, s.lon, s.title + (s.sub ? ' · ' + s.sub.split(' · ')[0] : ''));
 }
 function submit() {
+  clearTimeout(tq);
   const q = $('#q').value.trim();
   if (!q) return;
-  if (/maps\.app\.goo\.gl|goo\.gl\/maps/.test(q) && !parseCoords(q)) {
-    suggItems = [{title: 'ลิงก์ย่อของ Google Maps อ่านพิกัดไม่ได้', sub: 'เปิดลิงก์นั้น กดค้างที่หมุดเพื่อคัดลอกพิกัด แล้ววางที่นี่', noop: true}];
-    renderSugg(); return;
-  }
   const c = parseCoords(q);
   if (c) { suggItems = []; renderSugg(); setCustomer(c[0], c[1], 'พิกัดที่ป้อน'); return; }
+  const link = (q.match(/https?:\/\/[^\s]+/) || [])[0];
+  if (link && /goo\.gl|g\.co\/|google\.[a-z.]+\/maps|maps\.google/i.test(link)) { resolveLink(link); return; }
   if (suggSel >= 0) { choose(suggItems[suggSel]); return; }
   const loc = localMatches(q);
   if (loc.length === 1) { choose(loc[0]); return; }

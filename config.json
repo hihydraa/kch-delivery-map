@@ -1,6 +1,10 @@
 {
   "_note": "ค่าทั้งหมดตรงกับแท็บ สมมติฐาน ใน Google Sheet แก้ที่นี่แล้ว deploy ใหม่ หรือเปิด sheetSync ให้ดึงจากชีตอัตโนมัติ",
-  "store": { "name": "เค.ซี.โฮมมาร์ท ยางตลาด", "lat": 16.3801522, "lon": 103.3484128 },
+  "store": {
+    "name": "เค.ซี.โฮมมาร์ท ยางตลาด",
+    "lat": 16.3801522,
+    "lon": 103.3484128
+  },
   "sheetSync": {
     "enabled": true,
     "spreadsheetId": "1ijsLoyZluhgOC97zcxJUFKH-T78pxP7ByhxyTe9jlZU",
@@ -33,6 +37,7 @@
   },
   "routing": {
     "osrm": "https://router.project-osrm.org/route/v1/driving/",
-    "nominatim": "https://nominatim.openstreetmap.org/search"
+    "nominatim": "https://nominatim.openstreetmap.org/search",
+    "photon": "https://photon.komoot.io/api/"
   }
 }
