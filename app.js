@@ -50,8 +50,9 @@ async function loadConfig() {
       const r = await fetch(url);
       if (!r.ok) throw new Error(r.status);
       const txt = await r.text();
-      const vals = txt.trim().split(/\r?\n/).map(l => parseNum(l.split(',')[0]));
-      if (vals.length >= INPUT_KEYS.length && vals.every(v => Number.isFinite(v))) {
+      const vals = txt.trim().split(/\r?\n/).map(l => parseNum(l));
+      const sane = vals.length >= INPUT_KEYS.length && vals.every(v => Number.isFinite(v)) && vals[3] > 10000 && vals[19] > 100 && vals[20] > 0 && vals[20] < 1;
+      if (sane) {
         INPUT_KEYS.forEach((k, n) => { I[k] = vals[n]; });
         msg = 'ค่าตั้งต้นดึงจาก Google Sheet ล่าสุด';
       } else msg = 'อ่านชีตไม่ครบ ใช้ค่าจาก config.json';
@@ -67,15 +68,15 @@ async function loadConfig() {
 function initMap() {
   const st = CFG.store;
   map = L.map('map', {preferCanvas: true, zoomControl: true}).setView([st.lat, st.lon], 10);
-  const street = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Tiles &copy; Esri'});
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, attribution: 'Imagery &copy; Esri'});
-  street.addTo(map);
-  L.control.layers({'แผนที่ถนน': street, 'OpenStreetMap': osm, 'ภาพดาวเทียม': sat}, null, {position: 'topright'}).addTo(map);
+  const satLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19});
+  osm.addTo(map);
+  L.control.layers({'แผนที่ถนน (OSM)': osm, 'แผนที่ถนน (Esri)': esriStreet, 'ภาพดาวเทียม': L.layerGroup([sat, satLabels])}, null, {position: 'topright'}).addTo(map);
   L.control.scale({imperial: false}).addTo(map);
 
   ringLayer = L.layerGroup().addTo(map);
@@ -128,7 +129,7 @@ function refresh() {
     <dt>บิลขั้นต่ำที่ไม่ขาดทุน (ต้นทุนเต็ม)</dt><dd>${fmt(f / I.gp)} บาท</dd>
     <dt>ค่าส่งกิน GP บิลเฉลี่ย ${fmt(I.avgBill)}</dt><dd>${(f / D.gpBill * 100).toFixed(0)}%</dd>
     <dt>หมู่บ้าน / ตำบลในระยะ</dt><dd>${fmt(nv)} / ${fmt(nt)}</dd>
-    <dt>อำเภอ</dt><dd class="wrap">${[...amps].map(esc).join(', ') || '-'}</dd>
+    <dt class="full">อำเภอที่ครอบคลุม</dt><dd class="full">${[...amps].map(esc).join(', ') || '-'}</dd>
     <dt>เกินระยะ เก็บเพิ่ม</dt><dd>${D.extraPerKm} บาท/กม.</dd>`;
   if (customer) showResult();
 }
@@ -175,7 +176,7 @@ function showResult(loading) {
   const srcTxt = loading ? 'กำลังคำนวณเส้นทาง…' : c.src === 'osrm' ? 'ระยะถนนจริง (OSRM)' : 'ประมาณจากเส้นตรง × ' + I.roadFactor;
   $('#rkv').innerHTML = `
     <dt>ระยะทางถนน ขาเดียว</dt><dd>${km1(d)} กม.</dd>
-    <dt>ที่มาของระยะ</dt><dd class="wrap">${srcTxt}</dd>
+    <dt>ที่มาของระยะ</dt><dd class="src">${srcTxt}</dd>
     <dt>ระยะเส้นตรง</dt><dd>${km1(c.straight)} กม.</dd>
     <dt>ต้นทุนเต็มเที่ยวนี้</dt><dd>${fmt(f)} บาท</dd>
     <dt>ร้านรับภาระ (หลังเก็บส่วนเกิน)</dt><dd>${fmt(f - extra)} บาท</dd>

@@ -37,6 +37,6 @@ vercel --prod
 - หรือคลิกบนแผนที่ตรงบ้านลูกค้า
 
 ## บริการภายนอกที่ใช้ (ฟรี)
-- แผนที่: CARTO Voyager, OpenStreetMap, Esri World Imagery
+- แผนที่: OpenStreetMap, Esri World Street Map, Esri World Imagery (ไม่ต้องใช้ API key)
 - เส้นทาง/ระยะถนน: OSRM demo server (`router.project-osrm.org`) ถ้าใช้งานหนัก ควรเปลี่ยนเป็น server ของตัวเองหรือบริการแบบเสียเงิน แก้ได้ที่ `config.json` → `routing.osrm`
 - ค้นที่อยู่: Nominatim (จำกัดประมาณ 1 ครั้ง/วินาที ระบบค้นเฉพาะตอนกดค้นหา)
